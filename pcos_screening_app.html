@@ -1,0 +1,2131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<title>PCOS Screening App</title>
+<style>
+  /* ── Reset & Base ── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --primary: #7C3AED;
+    --primary-light: #EDE9FE;
+    --primary-mid: #A78BFA;
+    --accent: #EC4899;
+    --accent-light: #FCE7F3;
+    --bg: #F5F3FF;
+    --surface: #FFFFFF;
+    --text: #1F2937;
+    --text-muted: #6B7280;
+    --border: #E5E7EB;
+    --success: #10B981;
+    --success-light: #D1FAE5;
+    --warning: #F59E0B;
+    --warning-light: #FEF3C7;
+    --danger: #EF4444;
+    --danger-light: #FEE2E2;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --shadow: 0 4px 20px rgba(124,58,237,0.10);
+    --shadow-card: 0 2px 12px rgba(0,0,0,0.07);
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #E8E4F8;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  /* ── Phone Shell ── */
+  .phone {
+    width: 375px;
+    min-height: 812px;
+    background: var(--bg);
+    border-radius: 40px;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.25), 0 0 0 10px #1a1a2e;
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Status Bar ── */
+  .status-bar {
+    background: var(--primary);
+    padding: 12px 24px 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: white;
+    font-size: 12px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .status-bar .notch {
+    width: 120px;
+    height: 20px;
+    background: #1a1a2e;
+    border-radius: 0 0 14px 14px;
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .status-icons { display: flex; gap: 6px; align-items: center; }
+
+  /* ── Screens ── */
+  .screen {
+    display: none;
+    flex-direction: column;
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+  .screen.active { display: flex; }
+
+  /* ── Scrollable Content ── */
+  .scroll-content {
+    flex: 1;
+    overflow-y: auto;
+    padding-bottom: 20px;
+  }
+
+  /* ── Bottom Nav ── */
+  .bottom-nav {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    padding: 10px 0 20px;
+    flex-shrink: 0;
+  }
+  .nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    padding: 4px 0;
+    color: var(--text-muted);
+    font-size: 10px;
+    font-weight: 500;
+    border: none;
+    background: none;
+    transition: color 0.2s;
+  }
+  .nav-item.active { color: var(--primary); }
+  .nav-item svg { width: 22px; height: 22px; }
+
+  /* ── Typography ── */
+  h1 { font-size: 28px; font-weight: 800; color: var(--text); line-height: 1.2; }
+  h2 { font-size: 22px; font-weight: 700; color: var(--text); }
+  h3 { font-size: 17px; font-weight: 600; color: var(--text); }
+  p  { font-size: 14px; color: var(--text-muted); line-height: 1.6; }
+
+  /* ── Buttons ── */
+  .btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 15px 20px;
+    border-radius: 14px;
+    border: none;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-decoration: none;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--primary), #6D28D9);
+    color: white;
+    box-shadow: 0 6px 20px rgba(124,58,237,0.35);
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 25px rgba(124,58,237,0.45); }
+  .btn-secondary {
+    background: var(--primary-light);
+    color: var(--primary);
+  }
+  .btn-outline {
+    background: transparent;
+    color: var(--primary);
+    border: 2px solid var(--primary);
+  }
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 14px;
+  }
+  .btn-accent {
+    background: linear-gradient(135deg, var(--accent), #DB2777);
+    color: white;
+    box-shadow: 0 6px 20px rgba(236,72,153,0.30);
+  }
+
+  /* ── Input ── */
+  .input-group { margin-bottom: 16px; }
+  .input-group label { display: block; font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+  .input-group input {
+    width: 100%;
+    padding: 14px 16px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border);
+    font-size: 15px;
+    color: var(--text);
+    background: var(--surface);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .input-group input:focus { border-color: var(--primary); }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 18px;
+    box-shadow: var(--shadow-card);
+  }
+
+  /* ── Header Bar ── */
+  .top-bar {
+    background: var(--surface);
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 1px 0 var(--border);
+    flex-shrink: 0;
+  }
+  .back-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--primary-light);
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--primary);
+    flex-shrink: 0;
+  }
+  .top-bar h2 { font-size: 18px; }
+
+  /* ── Badge / Chip ── */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .badge-success { background: var(--success-light); color: var(--success); }
+  .badge-warning { background: var(--warning-light); color: var(--warning); }
+  .badge-danger  { background: var(--danger-light);  color: var(--danger); }
+  .badge-primary { background: var(--primary-light); color: var(--primary); }
+
+  /* ── Progress Bar ── */
+  .progress-bar {
+    height: 6px;
+    background: var(--border);
+    border-radius: 100px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary), var(--accent));
+    border-radius: 100px;
+    transition: width 0.4s ease;
+  }
+
+  /* ── Divider ── */
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 20px 0;
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+  .divider::before, .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ── Link ── */
+  .link {
+    color: var(--primary);
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    font-size: 14px;
+  }
+
+  /* ────────────────────────────────────────
+     SCREEN 1: WELCOME
+  ──────────────────────────────────────── */
+  #screen-welcome {
+    background: linear-gradient(160deg, #4C1D95 0%, #7C3AED 50%, #EC4899 100%);
+  }
+  .welcome-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 32px;
+    text-align: center;
+  }
+  .welcome-logo {
+    width: 90px;
+    height: 90px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 28px;
+    backdrop-filter: blur(10px);
+    border: 1.5px solid rgba(255,255,255,0.3);
+  }
+  .welcome-logo svg { width: 50px; height: 50px; }
+  .welcome-title { color: white; font-size: 32px; font-weight: 800; margin-bottom: 8px; }
+  .welcome-subtitle { color: rgba(255,255,255,0.75); font-size: 15px; margin-bottom: 10px; }
+  .welcome-badge {
+    background: rgba(255,255,255,0.15);
+    color: white;
+    padding: 6px 16px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.25);
+    margin-bottom: 40px;
+  }
+  .welcome-illustration {
+    width: 200px;
+    height: 140px;
+    margin-bottom: 40px;
+    position: relative;
+  }
+  .welcome-actions { width: 100%; display: flex; flex-direction: column; gap: 12px; }
+  .btn-white {
+    background: white;
+    color: var(--primary);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+  }
+  .btn-white-outline {
+    background: rgba(255,255,255,0.15);
+    color: white;
+    border: 2px solid rgba(255,255,255,0.5);
+    backdrop-filter: blur(10px);
+  }
+
+  /* ────────────────────────────────────────
+     SCREEN 2: LOGIN
+  ──────────────────────────────────────── */
+  .auth-header {
+    background: linear-gradient(135deg, var(--primary), #6D28D9);
+    padding: 40px 24px 60px;
+    position: relative;
+  }
+  .auth-header h1 { color: white; margin-bottom: 6px; }
+  .auth-header p  { color: rgba(255,255,255,0.75); font-size: 14px; }
+  .auth-card {
+    background: var(--surface);
+    border-radius: 28px 28px 0 0;
+    margin-top: -24px;
+    padding: 28px 24px;
+    flex: 1;
+  }
+
+  /* ────────────────────────────────────────
+     SCREEN 5: DASHBOARD
+  ──────────────────────────────────────── */
+  .dashboard-header {
+    background: linear-gradient(135deg, var(--primary), #6D28D9);
+    padding: 20px 20px 48px;
+  }
+  .dash-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .dash-greeting { color: rgba(255,255,255,0.8); font-size: 13px; }
+  .dash-name { color: white; font-size: 20px; font-weight: 700; }
+  .avatar {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: 700;
+    font-size: 16px;
+    border: 2px solid rgba(255,255,255,0.4);
+  }
+  .risk-card-main {
+    background: rgba(255,255,255,0.12);
+    border-radius: 20px;
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    border: 1px solid rgba(255,255,255,0.2);
+    backdrop-filter: blur(10px);
+  }
+  .risk-ring {
+    width: 80px;
+    height: 80px;
+    flex-shrink: 0;
+    position: relative;
+  }
+  .risk-ring svg { width: 80px; height: 80px; transform: rotate(-90deg); }
+  .risk-ring-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .risk-ring-text .pct { color: white; font-size: 18px; font-weight: 800; line-height: 1; }
+  .risk-ring-text .lbl { color: rgba(255,255,255,0.7); font-size: 9px; font-weight: 600; }
+  .risk-info { flex: 1; }
+  .risk-info .category { color: white; font-size: 18px; font-weight: 700; }
+  .risk-info .sub      { color: rgba(255,255,255,0.7); font-size: 12px; margin-top: 4px; }
+  .risk-info .last     { color: rgba(255,255,255,0.6); font-size: 11px; margin-top: 8px; }
+  .dash-content { padding: 0 16px; margin-top: -24px; }
+  .quick-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .quick-btn {
+    background: var(--surface);
+    border-radius: var(--radius-sm);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    cursor: pointer;
+    border: none;
+    box-shadow: var(--shadow-card);
+    transition: transform 0.2s;
+  }
+  .quick-btn:hover { transform: translateY(-2px); }
+  .quick-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .quick-btn span { font-size: 13px; font-weight: 600; color: var(--text); }
+  .section-label { font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 12px; }
+  .history-mini { display: flex; flex-direction: column; gap: 8px; }
+  .hist-item {
+    background: var(--surface);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: var(--shadow-card);
+  }
+  .hist-left { display: flex; flex-direction: column; gap: 2px; }
+  .hist-date { font-size: 13px; font-weight: 600; color: var(--text); }
+  .hist-ago  { font-size: 11px; color: var(--text-muted); }
+  .hist-pct  { font-size: 18px; font-weight: 800; color: var(--primary); }
+
+  /* ────────────────────────────────────────
+     SCREEN 6: UPLOAD PHOTOS
+  ──────────────────────────────────────── */
+  .upload-zone {
+    border: 2px dashed var(--primary-mid);
+    border-radius: var(--radius);
+    padding: 32px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    background: var(--primary-light);
+    text-align: center;
+    transition: background 0.2s;
+    margin-bottom: 16px;
+  }
+  .upload-zone:hover { background: #DDD6FE; }
+  .upload-types { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .upload-type-btn {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .upload-type-btn.selected {
+    border-color: var(--primary);
+    background: var(--primary-light);
+  }
+  .upload-type-btn .icon {
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+  .upload-type-btn span { font-size: 12px; font-weight: 600; color: var(--text); }
+  .uploaded-preview {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+  .preview-thumb {
+    width: 64px;
+    height: 64px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--primary-light), var(--accent-light));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    position: relative;
+    border: 1.5px solid var(--border);
+  }
+  .preview-thumb .remove {
+    position: absolute;
+    top: -6px; right: -6px;
+    width: 18px; height: 18px;
+    background: var(--danger);
+    border-radius: 50%;
+    color: white;
+    font-size: 11px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+  }
+
+  /* ────────────────────────────────────────
+     SCREEN 8: QUESTIONNAIRE
+  ──────────────────────────────────────── */
+  .q-header { padding: 20px; background: var(--surface); border-bottom: 1px solid var(--border); }
+  .q-step-label { font-size: 12px; font-weight: 600; color: var(--primary); margin-bottom: 6px; }
+  .q-question { font-size: 18px; font-weight: 700; color: var(--text); line-height: 1.4; margin-top: 12px; }
+  .q-body { padding: 20px; flex: 1; }
+  .q-options { display: flex; flex-direction: column; gap: 10px; }
+  .q-option {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+  }
+  .q-option:hover { border-color: var(--primary-mid); background: var(--primary-light); }
+  .q-option.selected { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
+  .q-radio {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.2s;
+  }
+  .q-option.selected .q-radio {
+    border-color: var(--primary);
+    background: var(--primary);
+  }
+  .q-option.selected .q-radio::after {
+    content: '';
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: white;
+  }
+  .severity-scale { display: flex; justify-content: space-between; gap: 6px; margin-top: 8px; }
+  .scale-item {
+    flex: 1;
+    padding: 12px 4px;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .scale-item:hover { border-color: var(--primary); }
+  .scale-item.selected { border-color: var(--primary); background: var(--primary); color: white; }
+  .scale-item .num { font-size: 18px; font-weight: 800; }
+  .q-footer {
+    padding: 16px 20px 20px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .btn-sm {
+    padding: 12px 16px;
+    font-size: 14px;
+    border-radius: 10px;
+  }
+
+  /* ────────────────────────────────────────
+     SCREEN 9: PROCESSING
+  ──────────────────────────────────────── */
+  .processing-screen {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 32px;
+    text-align: center;
+    background: linear-gradient(160deg, #F5F3FF 0%, #FCE7F3 100%);
+  }
+  .pulse-ring {
+    width: 130px;
+    height: 130px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 32px;
+    position: relative;
+    animation: pulse-anim 2s ease-in-out infinite;
+    box-shadow: 0 0 0 0 rgba(124,58,237,0.4);
+  }
+  @keyframes pulse-anim {
+    0%   { box-shadow: 0 0 0 0 rgba(124,58,237,0.4); }
+    70%  { box-shadow: 0 0 0 30px rgba(124,58,237,0); }
+    100% { box-shadow: 0 0 0 0 rgba(124,58,237,0); }
+  }
+  .processing-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+    margin-top: 28px;
+  }
+  .proc-step {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface);
+    padding: 14px 16px;
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-card);
+  }
+  .proc-icon {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-size: 16px;
+  }
+  .proc-step .label { font-size: 13px; font-weight: 600; color: var(--text); }
+  .proc-step.done .label { color: var(--success); }
+  .proc-step.active .label { color: var(--primary); }
+  .proc-spinner {
+    width: 16px; height: 16px;
+    border: 2px solid var(--primary-light);
+    border-top-color: var(--primary);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin-left: auto;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .proc-check { margin-left: auto; color: var(--success); font-size: 16px; }
+
+  /* ────────────────────────────────────────
+     SCREEN 10: RESULT SUMMARY
+  ──────────────────────────────────────── */
+  .result-header {
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    padding: 28px 20px 60px;
+    text-align: center;
+  }
+  .result-header h2 { color: white; margin-bottom: 4px; }
+  .result-header p  { color: rgba(255,255,255,0.75); font-size: 13px; }
+  .result-ring-wrap {
+    display: flex;
+    justify-content: center;
+    margin: 12px 0 16px;
+  }
+  .result-ring-container {
+    position: relative;
+    width: 130px; height: 130px;
+  }
+  .result-ring-container svg { width: 130px; height: 130px; transform: rotate(-90deg); }
+  .result-ring-text {
+    position: absolute;
+    inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+  }
+  .result-ring-text .big-pct { color: white; font-size: 28px; font-weight: 800; }
+  .result-ring-text .risk-cat { color: rgba(255,255,255,0.8); font-size: 11px; font-weight: 600; margin-top: 2px; }
+  .result-content { padding: 0 16px; margin-top: -28px; }
+  .symptom-highlights { display: flex; flex-direction: column; gap: 8px; }
+  .symptom-row {
+    background: var(--surface);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: var(--shadow-card);
+  }
+  .symptom-icon {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .symptom-info { flex: 1; }
+  .symptom-name { font-size: 13px; font-weight: 600; color: var(--text); }
+  .symptom-val  { font-size: 12px; color: var(--text-muted); }
+  .symptom-bar  { height: 4px; background: var(--border); border-radius: 100px; margin-top: 6px; overflow: hidden; }
+  .symptom-fill { height: 100%; border-radius: 100px; }
+  .reco-card {
+    background: linear-gradient(135deg, #EDE9FE, #FCE7F3);
+    border-radius: var(--radius);
+    padding: 18px;
+    border: 1px solid rgba(124,58,237,0.1);
+  }
+  .reco-card h3 { margin-bottom: 12px; color: var(--primary); }
+  .reco-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(124,58,237,0.1);
+    font-size: 13px;
+    color: var(--text);
+  }
+  .reco-item:last-child { border-bottom: none; }
+  .reco-dot {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: white;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px;
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  /* ────────────────────────────────────────
+     SCREEN 11: DETAILED RESULT
+  ──────────────────────────────────────── */
+  .detail-cat {
+    background: var(--surface);
+    border-radius: var(--radius-sm);
+    padding: 16px;
+    margin-bottom: 10px;
+    box-shadow: var(--shadow-card);
+  }
+  .detail-cat-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .detail-cat-name { font-size: 14px; font-weight: 600; color: var(--text); }
+  .detail-cat-score { font-size: 20px; font-weight: 800; color: var(--primary); }
+  .detail-answer { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+  /* ────────────────────────────────────────
+     SCREEN 12: HISTORY
+  ──────────────────────────────────────── */
+  .history-item {
+    background: var(--surface);
+    border-radius: var(--radius-sm);
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 10px;
+    box-shadow: var(--shadow-card);
+    cursor: pointer;
+  }
+  .hist-icon {
+    width: 46px; height: 46px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-size: 20px;
+  }
+  .hist-details { flex: 1; }
+  .hist-title { font-size: 14px; font-weight: 600; color: var(--text); }
+  .hist-date2 { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .hist-pct2  { font-size: 20px; font-weight: 800; }
+  .trend {
+    font-size: 11px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .trend-up { color: var(--danger); }
+  .trend-down { color: var(--success); }
+
+  /* ────────────────────────────────────────
+     SCREEN 13: PROFILE
+  ──────────────────────────────────────── */
+  .profile-header {
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    padding: 36px 20px 60px;
+    text-align: center;
+  }
+  .profile-avatar-big {
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.2);
+    margin: 0 auto 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 32px;
+    font-weight: 700;
+    color: white;
+    border: 3px solid rgba(255,255,255,0.4);
+  }
+  .profile-header h2 { color: white; }
+  .profile-header p  { color: rgba(255,255,255,0.7); font-size: 13px; }
+  .profile-content { padding: 0 16px; margin-top: -28px; }
+  .settings-group { background: var(--surface); border-radius: var(--radius); margin-bottom: 14px; overflow: hidden; box-shadow: var(--shadow-card); }
+  .settings-label { font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; padding: 14px 16px 8px; }
+  .setting-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    border-top: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .setting-row:first-of-type { border-top: none; }
+  .setting-row:hover { background: var(--bg); }
+  .setting-icon {
+    width: 34px; height: 34px;
+    border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-size: 16px;
+  }
+  .setting-text { flex: 1; }
+  .setting-title { font-size: 14px; font-weight: 500; color: var(--text); }
+  .setting-sub   { font-size: 12px; color: var(--text-muted); }
+  .chevron { color: var(--text-muted); font-size: 16px; }
+  .toggle {
+    width: 44px; height: 24px;
+    background: var(--success);
+    border-radius: 12px;
+    position: relative;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    top: 2px; right: 2px;
+    width: 20px; height: 20px;
+    background: white;
+    border-radius: 50%;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+    transition: right 0.2s;
+  }
+  .toggle.off { background: var(--border); }
+  .toggle.off::after { right: 22px; }
+
+  /* Spacer */
+  .spacer { height: 16px; }
+  .spacer-sm { height: 10px; }
+
+  /* Animation */
+  .fade-in {
+    animation: fadeIn 0.3s ease;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════
+     PHONE SHELL
+═══════════════════════════════ -->
+<div class="phone">
+
+  <!-- Status Bar -->
+  <div class="status-bar" id="status-bar">
+    <div class="notch"></div>
+    <span>9:41</span>
+    <div class="status-icons">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="white"><path d="M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8l3 3 3-3a4.237 4.237 0 00-6 0zm-4-4l2 2a7.074 7.074 0 0110 0l2-2C15.14 9.14 8.87 9.14 5 13z"/></svg>
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="white"><path d="M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.34-.6 1.34-1.33V5.33C17 4.6 16.4 4 15.67 4z"/></svg>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════
+       SCREEN 1: WELCOME
+  ══════════════════════════ -->
+  <div class="screen active fade-in" id="screen-welcome">
+    <div class="welcome-content">
+      <div class="welcome-logo">
+        <svg viewBox="0 0 50 50" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="25" cy="20" r="12" stroke="white" stroke-width="3" fill="rgba(255,255,255,0.2)"/>
+          <path d="M13 30 Q25 50 37 30" stroke="white" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <circle cx="25" cy="20" r="4" fill="white"/>
+          <path d="M25 8 L25 3 M18 10 L14 6 M32 10 L36 6" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="welcome-title">PCOS Screen</div>
+      <div class="welcome-subtitle">Your personal health screening companion</div>
+      <div class="welcome-badge">🌸 Early Awareness · Self Screening</div>
+
+      <!-- Decorative illustration -->
+      <div class="welcome-illustration">
+        <svg viewBox="0 0 200 140" width="200" height="140" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="100" cy="110" rx="70" ry="12" fill="rgba(255,255,255,0.08)"/>
+          <!-- Body silhouette -->
+          <ellipse cx="100" cy="55" rx="28" ry="32" fill="rgba(255,255,255,0.15)" stroke="rgba(255,255,255,0.3)" stroke-width="1.5"/>
+          <!-- Head -->
+          <circle cx="100" cy="22" r="16" fill="rgba(255,255,255,0.2)" stroke="rgba(255,255,255,0.3)" stroke-width="1.5"/>
+          <!-- Pulse line -->
+          <polyline points="30,90 50,90 60,70 70,110 85,80 95,95 110,95 120,75 130,105 145,90 170,90"
+            fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="2" stroke-linecap="round"/>
+          <!-- Flower/circles -->
+          <circle cx="30" cy="30" r="6" fill="rgba(236,72,153,0.4)" stroke="rgba(255,255,255,0.4)" stroke-width="1"/>
+          <circle cx="170" cy="40" r="8" fill="rgba(167,139,250,0.4)" stroke="rgba(255,255,255,0.4)" stroke-width="1"/>
+          <circle cx="20" cy="65" r="4" fill="rgba(236,72,153,0.3)" stroke="rgba(255,255,255,0.3)" stroke-width="1"/>
+          <circle cx="180" cy="70" r="5" fill="rgba(167,139,250,0.3)" stroke="rgba(255,255,255,0.3)" stroke-width="1"/>
+        </svg>
+      </div>
+
+      <div class="welcome-actions">
+        <button class="btn btn-white" onclick="goTo('screen-register')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+          Create Account
+        </button>
+        <button class="btn btn-white-outline" onclick="goTo('screen-login')">
+          Sign In
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════
+       SCREEN 2: LOGIN
+  ══════════════════════════ -->
+  <div class="screen" id="screen-login">
+    <div class="auth-header">
+      <div style="margin-bottom:8px;">
+        <button class="back-btn" onclick="goTo('screen-welcome')" style="background:rgba(255,255,255,0.2); color:white;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+      </div>
+      <h1>Welcome back 👋</h1>
+      <p>Sign in to continue your screening</p>
+    </div>
+    <div class="auth-card">
+      <div class="input-group">
+        <label>Email Address</label>
+        <input type="email" placeholder="yourname@email.com" value="sarah@example.com"/>
+      </div>
+      <div class="input-group">
+        <label>Password</label>
+        <input type="password" placeholder="••••••••" value="password"/>
+      </div>
+      <div style="text-align:right; margin-bottom:24px;">
+        <span class="link" onclick="goTo('screen-forgot')">Forgot Password?</span>
+      </div>
+      <button class="btn btn-primary" onclick="goTo('screen-dashboard')">Sign In</button>
+      <div class="divider">or continue with</div>
+      <button class="btn btn-outline" style="margin-bottom:16px;">
+        <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+        Continue with Google
+      </button>
+      <p style="text-align:center; font-size:14px;">Don't have an account? <span class="link" onclick="goTo('screen-register')">Sign Up</span></p>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════
+       SCREEN 3: REGISTER
+  ══════════════════════════ -->
+  <div class="screen" id="screen-register">
+    <div class="auth-header">
+      <div style="margin-bottom:8px;">
+        <button class="back-btn" onclick="goTo('screen-welcome')" style="background:rgba(255,255,255,0.2); color:white;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+      </div>
+      <h1>Create Account 🌸</h1>
+      <p>Start your PCOS screening journey</p>
+    </div>
+    <div class="auth-card" style="overflow-y:auto;">
+      <div class="input-group">
+        <label>Full Name</label>
+        <input type="text" placeholder="Your full name" value="Sarah Johnson"/>
+      </div>
+      <div class="input-group">
+        <label>Date of Birth</label>
+        <input type="text" placeholder="DD / MM / YYYY" value="15 / 06 / 1998"/>
+      </div>
+      <div class="input-group">
+        <label>Email Address</label>
+        <input type="email" placeholder="yourname@email.com" value="sarah@example.com"/>
+      </div>
+      <div class="input-group">
+        <label>Password</label>
+        <input type="password" placeholder="Min. 8 characters" value="password"/>
+      </div>
+      <div class="input-group">
+        <label>Confirm Password</label>
+        <input type="password" placeholder="Re-enter password" value="password"/>
+      </div>
+      <div style="background: var(--primary-light); border-radius: 10px; padding: 12px; margin-bottom: 20px; font-size: 12px; color: var(--primary); line-height: 1.5;">
+        <strong>⚠️ Disclaimer:</strong> This app is for early awareness only and does not replace professional medical diagnosis.
+      </div>
+      <button class="btn btn-primary" onclick="goTo('screen-dashboard')">Create Account</button>
+      <div class="spacer-sm"></div>
+      <p style="text-align:center; font-size:14px;">Already have an account? <span class="link" onclick="goTo('screen-login')">Sign In</span></p>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════
+       SCREEN 4: FORGOT PASSWORD
+  ══════════════════════════ -->
+  <div class="screen" id="screen-forgot">
+    <div class="auth-header">
+      <div style="margin-bottom:8px;">
+        <button class="back-btn" onclick="goTo('screen-login')" style="background:rgba(255,255,255,0.2); color:white;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+      </div>
+      <h1>Reset Password 🔑</h1>
+      <p>We'll send a link to your email</p>
+    </div>
+    <div class="auth-card">
+      <div style="text-align:center; padding: 20px 0 28px;">
+        <div style="width:72px;height:72px;background:var(--primary-light);border-radius:50%;margin:0 auto 16px;display:flex;align-items:center;justify-content:center;">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+        </div>
+        <h3>Enter your email address</h3>
+        <p style="font-size:13px; margin-top:4px;">We'll send you a link to reset your password</p>
+      </div>
+      <div class="input-group">
+        <label>Email Address</label>
+        <input type="email" placeholder="yourname@email.com" value="sarah@example.com"/>
+      </div>
+      <button class="btn btn-primary" onclick="showResetSent()">Send Reset Link</button>
+      <div id="reset-sent" style="display:none; background:var(--success-light); border-radius:10px; padding:14px; margin-top:16px; text-align:center; color:var(--success); font-size:13px; font-weight:600;">
+        ✅ Reset link sent! Check your email inbox.
+      </div>
+      <div class="spacer"></div>
+      <p style="text-align:center; font-size:14px;"><span class="link" onclick="goTo('screen-login')">← Back to Sign In</span></p>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════
+       SCREEN 5: DASHBOARD
+  ══════════════════════════ -->
+  <div class="screen" id="screen-dashboard">
+    <div class="scroll-content">
+      <div class="dashboard-header">
+        <div class="dash-top">
+          <div>
+            <div class="dash-greeting">Good morning,</div>
+            <div class="dash-name">Sarah Johnson 👋</div>
+          </div>
+          <div class="avatar">SJ</div>
+        </div>
+        <div class="risk-card-main">
+          <div class="risk-ring">
+            <svg viewBox="0 0 80 80">
+              <circle cx="40" cy="40" r="34" stroke="rgba(255,255,255,0.2)" stroke-width="7" fill="none"/>
+              <circle cx="40" cy="40" r="34" stroke="white" stroke-width="7" fill="none"
+                stroke-dasharray="213.6" stroke-dashoffset="91.8" stroke-linecap="round"/>
+            </svg>
+            <div class="risk-ring-text">
+              <span class="pct">57%</span>
+              <span class="lbl">RISK</span>
+            </div>
+          </div>
+          <div class="risk-info">
+            <div class="category">Moderate Risk</div>
+            <div class="sub">Based on latest screening</div>
+            <div class="last">Last screened: 3 days ago</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dash-content">
+        <div class="card" style="margin-bottom:16px;">
+          <div class="section-label">Quick Actions</div>
+          <div class="quick-actions">
+            <button class="quick-btn" onclick="goTo('screen-upload')">
+              <div class="quick-icon" style="background:var(--primary-light);">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              </div>
+              <span>New Screening</span>
+            </button>
+            <button class="quick-btn" onclick="goTo('screen-history')">
+              <div class="quick-icon" style="background:var(--accent-light);">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M12 2v10l4 4M22 12A10 10 0 11 2 12a10 10 0 0120 0z"/></svg>
+              </div>
+              <span>View History</span>
+            </button>
+            <button class="quick-btn" onclick="goTo('screen-result-summary')">
+              <div class="quick-icon" style="background:var(--success-light);">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+              </div>
+              <span>Last Result</span>
+            </button>
+            <button class="quick-btn" onclick="goTo('screen-profile')">
+              <div class="quick-icon" style="background:var(--warning-light);">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              </div>
+              <span>Profile</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Trend chart (static) -->
+        <div class="card" style="margin-bottom:16px;">
+          <div class="section-label">Screening Trend</div>
+          <div style="display:flex; align-items:flex-end; gap:8px; height:70px; padding-top:8px;">
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;">
+              <div style="flex:1;width:100%;background:var(--primary-light);border-radius:6px 6px 0 0;min-height:30px;height:38%;position:relative;">
+                <div style="position:absolute;bottom:0;width:100%;background:var(--primary);border-radius:6px 6px 0 0;height:38%;"></div>
+              </div>
+              <span style="font-size:9px;color:var(--text-muted);">Jan</span>
+            </div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;">
+              <div style="flex:1;width:100%;background:var(--primary-light);border-radius:6px 6px 0 0;min-height:30px;height:52%;position:relative;">
+                <div style="position:absolute;bottom:0;width:100%;background:var(--primary);border-radius:6px 6px 0 0;height:52%;"></div>
+              </div>
+              <span style="font-size:9px;color:var(--text-muted);">Feb</span>
+            </div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;">
+              <div style="flex:1;width:100%;background:var(--primary-light);border-radius:6px 6px 0 0;min-height:30px;height:65%;position:relative;">
+                <div style="position:absolute;bottom:0;width:100%;background:var(--primary);border-radius:6px 6px 0 0;height:65%;"></div>
+              </div>
+              <span style="font-size:9px;color:var(--text-muted);">Mar</span>
+            </div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;">
+              <div style="flex:1;width:100%;background:var(--primary-light);border-radius:6px 6px 0 0;min-height:30px;height:72%;position:relative;">
+                <div style="position:absolute;bottom:0;width:100%;background:var(--primary);border-radius:6px 6px 0 0;height:72%;"></div>
+              </div>
+              <span style="font-size:9px;color:var(--text-muted);">Apr</span>
+            </div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;">
+              <div style="flex:1;width:100%;background:var(--accent-light);border-radius:6px 6px 0 0;min-height:30px;height:57%;position:relative;">
+                <div style="position:absolute;bottom:0;width:100%;background:var(--accent);border-radius:6px 6px 0 0;height:57%;"></div>
+              </div>
+              <span style="font-size:9px;color:var(--primary);font-weight:700;">May</span>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;">
+            <span class="badge badge-warning">📊 Moderate trend</span>
+            <span style="font-size:12px;color:var(--text-muted);">Last 5 screenings</span>
+          </div>
+        </div>
+
+        <div class="section-label">Recent Screenings</div>
+        <div class="history-mini">
+          <div class="hist-item">
+            <div class="hist-left">
+              <div class="hist-date">May 13, 2026</div>
+              <div class="hist-ago">3 days ago</div>
+              <span class="badge badge-warning">Moderate Risk</span>
+            </div>
+            <div class="hist-pct">57%</div>
+          </div>
+          <div class="hist-item">
+            <div class="hist-left">
+              <div class="hist-date">Apr 28, 2026</div>
+              <div class="hist-ago">18 days ago</div>
+              <span class="badge badge-danger">High Risk</span>
+            </div>
+            <div class="hist-pct" style="color:var(--danger);">72%</div>
+          </div>
+          <div class="hist-item">
+            <div class="hist-left">
+              <div class="hist-date">Mar 15, 2026</div>
+              <div class="hist-ago">2 months ago</div>
+              <span class="badge badge-warning">Moderate Risk</span>
+            </div>
+            <div class="hist-pct">65%</div>
+          </div>
+        </div>
+        <div class="spacer"></div>
+      </div>
+    </div>
+
+    <!-- Bottom Nav -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" onclick="goTo('screen-dashboard')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Home
+      </button>
+      <button class="nav-item" onclick="goTo('screen-upload')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        New Scan
+      </button>
+      <button class="nav-item" onclick="goTo('screen-history')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v10l4 4M22 12A10 10 0 1 1 2 12a10 10 0 0 1 20 0z"/></svg>
+        History
+      </button>
+      <button class="nav-item" onclick="goTo('screen-profile')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        Profile
+      </button>
+    </nav>
+  </div>
+
+  <!-- ══════════════════════════
+       SCREEN 6: UPLOAD PHOTOS
+  ══════════════════════════ -->
+  <div class="screen" id="screen-upload">
+    <div class="top-bar">
+      <button class="back-btn" onclick="goTo('screen-dashboard')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <h2>Upload Photos</h2>
+    </div>
+    <div class="scroll-content" style="padding:16px;">
+      <p style="margin-bottom:16px; font-size:13px;">Upload symptom-related photos to support your screening. Photos help us understand your condition better.</p>
+
+      <!-- Upload Types -->
+      <div style="margin-bottom:16px;">
+        <h3 style="margin-bottom:12px; font-size:15px;">Select photo type</h3>
+        <div class="upload-types">
+          <div class="upload-type-btn selected" onclick="selectType(this)">
+            <div class="icon" style="background:var(--accent-light);">🫧</div>
+            <span>Acne</span>
+          </div>
+          <div class="upload-type-btn" onclick="selectType(this)">
+            <div class="icon" style="background:var(--primary-light);">💇</div>
+            <span>Hair Loss</span>
+          </div>
+          <div class="upload-type-btn" onclick="selectType(this)">
+            <div class="icon" style="background:var(--success-light);">🦵</div>
+            <span>Hair Growth</span>
+          </div>
+          <div class="upload-type-btn" onclick="selectType(this)">
+            <div class="icon" style="background:var(--warning-light);">🩺</div>
+            <span>Skin</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Upload Zone -->
+      <div class="upload-zone">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="1.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <h3 style="font-size:15px; color:var(--primary);">Tap to Upload Photo</h3>
+        <p style="font-size:12px; color:var(--text-muted);">JPEG, PNG · Max 10 MB</p>
+      </div>
+
+      <!-- Uploaded Previews -->
+      <div>
+        <h3 style="font-size:14px; margin-bottom:10px; color:var(--text);">Uploaded Photos (2)</h3>
+        <div class="uploaded-preview">
+          <div class="preview-thumb">🫧<div class="remove">×</div></div>
+          <div class="preview-thumb">💇<div class="remove">×</div></div>
+          <div style="width:64px;height:64px;border-radius:10px;border:2px dashed var(--border);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:20px;cursor:pointer;">+</div>
+        </div>
+      </div>
+
+      <!-- Info -->
+      <div style="background:var(--primary-light);border-radius:10px;padding:12px;margin-top:16px;font-size:12px;color:var(--primary);line-height:1.6;">
+        <strong>📷 Tips:</strong> Take photos in good lighting. Images are stored securely and only used for screening purposes.
+      </div>
+
+      <div class="spacer"></div>
+      <button class="btn btn-primary" onclick="goTo('screen-q-intro')">Continue to Questionnaire →</button>
+      <div class="spacer"></div>
+      <button class="btn btn-ghost" onclick="goTo('screen-q-intro')">Skip photo upload</button>
+      <div class="spacer"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════
+       SCREEN 7: QUESTIONNAIRE INTRO
+  ══════════════════════════ -->
+  <div class="screen" id="screen-q-intro">
+    <div class="top-bar">
+      <button class="back-btn" onclick="goTo('screen-upload')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <h2>PCOS Questionnaire</h2>
+    </div>
+    <div class="scroll-content" style="padding:20px;">
+      <div style="text-align:center; padding:20px 0 24px;">
+        <div style="width:80px;height:80px;background:linear-gradient(135deg,var(--primary-light),var(--accent-light));border-radius:24px;margin:0 auto 16px;display:flex;align-items:center;justify-content:center;font-size:36px;">📋</div>
+        <h2>Health Questionnaire</h2>
+        <p style="margin-top:8px; font-size:14px;">Answer questions about your symptoms to get an accurate PCOS risk assessment.</p>
+      </div>
+
+      <!-- Stats -->
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:24px;">
+        <div class="card" style="text-align:center; padding:14px 10px;">
+          <div style="font-size:22px; font-weight:800; color:var(--primary);">12</div>
+          <div style="font-size:11px; color:var(--text-muted);">Questions</div>
+        </div>
+        <div class="card" style="text-align:center; padding:14px 10px;">
+          <div style="font-size:22px; font-weight:800; color:var(--accent);">~5</div>
+          <div style="font-size:11px; color:var(--text-muted);">Minutes</div>
+        </div>
+        <div class="card" style="text-align:center; padding:14px 10px;">
+          <div style="font-size:22px; font-weight:800; color:var(--success);">7</div>
+          <div style="font-size:11px; color:var(--text-muted);">Categories</div>
+        </div>
+      </div>
+
+      <!-- Categories -->
+      <h3 style="font-size:15px; margin-bottom:12px;">Topics covered</h3>
+      <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:24px;">
+        <div style="display:flex;align-items:center;gap:10px;background:var(--surface);border-radius:10px;padding:12px;box-shadow:var(--shadow-card);">
+          <span style="font-size:20px;">🩸</span>
+          <div>
+            <div style="font-size:13px;font-weight:600;color:var(--text);">Menstrual Cycle</div>
+            <div style="font-size:11px;color:var(--text-muted);">Regularity and patterns</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;background:var(--surface);border-radius:10px;padding:12px;box-shadow:var(--shadow-card);">
+          <span style="font-size:20px;">🫧</span>
+          <div>
+            <div style="font-size:13px;font-weight:600;color:var(--text);">Acne & Skin</div>
+            <div style="font-size:11px;color:var(--text-muted);">Severity and location</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;background:var(--surface);border-radius:10px;padding:12px;box-shadow:var(--shadow-card);">
+          <span style="font-size:20px;">💇</span>
+          <div>
+            <div style="font-size:13px;font-weight:600;color:var(--text);">Hair Growth & Loss</div>
+            <div style="font-size:11px;color:var(--text-muted);">Changes in hair patterns</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;background:var(--surface);border-radius:10px;padding:12px;box-shadow:var(--shadow-card);">
+          <span style="font-size:20px;">⚖️</span>
+          <div>
+            <div style="font-size:13px;font-weight:600;color:var(--text);">Weight & Lifestyle</div>
+            <div style="font-size:11px;color:var(--text-muted);">BMI and daily habits</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;background:var(--surface);border-radius:10px;padding:12px;box-shadow:var(--shadow-card);">
+          <span style="font-size:20px;">👨‍👩‍👧</span>
+          <div>
+            <div style="font-size:13px;font-weight:600;color:var(--text);">Family History</div>
+            <div style="font-size:11px;color:var(--text-muted);">Genetic predispositions</div>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" onclick="startQuestionnaire()">Start Questionnaire →</button>
+      <div class="spacer"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════
+       SCREEN 8: QUESTIONNAIRE
+  ══════════════════════════ -->
+  <div class="screen" id="screen-questionnaire">
+    <div class="q-header">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <button class="back-btn" onclick="prevQuestion()" style="width:30px;height:30px;border-radius:8px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <div class="q-step-label" id="q-step-label">Question 1 of 12</div>
+        <button class="btn-ghost btn" style="padding:4px 10px; font-size:12px; width:auto;">Save</button>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="q-progress" style="width:8.3%;"></div>
+      </div>
+      <div class="q-question" id="q-question-text">Do you experience irregular or missed menstrual periods?</div>
+    </div>
+
+    <div class="q-body" id="q-body">
+      <!-- Dynamic content inserted by JS -->
+    </div>
+
+    <div class="q-footer">
+      <button class="btn btn-outline btn-sm" style="width:auto; padding:12px 20px;" onclick="prevQuestion()">Back</button>
+      <button class="btn btn-primary btn-sm" style="flex:1;" onclick="nextQuestion()">Next →</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════
+       SCREEN 9: PROCESSING
+  ══════════════════════════ -->
+  <div class="screen" id="screen-processing">
+    <div class="processing-screen">
+      <div class="pulse-ring">
+        <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+          <path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+        </svg>
+      </div>
+      <h2>Analyzing Your Responses</h2>
+      <p style="margin-top:8px;">Please wait while we calculate your PCOS risk score...</p>
+
+      <div class="processing-steps">
+        <div class="proc-step done">
+          <div class="proc-icon" style="background:var(--success-light);">✅</div>
+          <span class="label">Questionnaire responses collected</span>
+          <span class="proc-check">✓</span>
+        </div>
+        <div class="proc-step done">
+          <div class="proc-icon" style="background:var(--success-light);">✅</div>
+          <span class="label">Photo analysis complete</span>
+          <span class="proc-check">✓</span>
+        </div>
+        <div class="proc-step active">
+          <div class="proc-icon" style="background:var(--primary-light);">🧮</div>
+          <span class="label">Calculating risk score...</span>
+          <div class="proc-spinner"></div>
+        </div>
+        <div class="proc-step" style="opacity:0.4;">
+          <div class="proc-icon" style="background:var(--border);">📊</div>
+          <span class="label">Generating result report</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════
+       SCREEN 10: RESULT SUMMARY
+  ══════════════════════════ -->
+  <div class="screen" id="screen-result-summary">
+    <div class="scroll-content">
+      <div class="result-header">
+        <h2>Screening Result</h2>
+        <p>May 16, 2026 · Completed</p>
+        <div class="result-ring-wrap">
+          <div class="result-ring-container">
+            <svg viewBox="0 0 130 130">
+              <circle cx="65" cy="65" r="56" stroke="rgba(255,255,255,0.2)" stroke-width="10" fill="none"/>
+              <circle cx="65" cy="65" r="56" stroke="white" stroke-width="10" fill="none"
+                stroke-dasharray="351.9" stroke-dashoffset="150.8" stroke-linecap="round"/>
+            </svg>
+            <div class="result-ring-text">
+              <span class="big-pct">57%</span>
+              <span class="risk-cat">MODERATE RISK</span>
+            </div>
+          </div>
+        </div>
+        <span class="badge" style="background:rgba(255,255,255,0.2);color:white;margin-top:4px;">⚠️ Moderate Risk Category</span>
+      </div>
+
+      <div class="result-content">
+        <div class="card" style="margin-bottom:14px;">
+          <div class="section-label">Key Symptoms Detected</div>
+          <div class="symptom-highlights">
+            <div class="symptom-row">
+              <div class="symptom-icon" style="background:var(--danger-light);">🩸</div>
+              <div class="symptom-info">
+                <div class="symptom-name">Irregular Periods</div>
+                <div class="symptom-val">High impact · +20 pts</div>
+                <div class="symptom-bar"><div class="symptom-fill" style="width:100%;background:var(--danger);"></div></div>
+              </div>
+            </div>
+            <div class="symptom-row">
+              <div class="symptom-icon" style="background:var(--warning-light);">🫧</div>
+              <div class="symptom-info">
+                <div class="symptom-name">Moderate Acne</div>
+                <div class="symptom-val">Medium impact · +10 pts</div>
+                <div class="symptom-bar"><div class="symptom-fill" style="width:67%;background:var(--warning);"></div></div>
+              </div>
+            </div>
+            <div class="symptom-row">
+              <div class="symptom-icon" style="background:var(--warning-light);">⚖️</div>
+              <div class="symptom-info">
+                <div class="symptom-name">Weight Gain</div>
+                <div class="symptom-val">Medium impact · +15 pts</div>
+                <div class="symptom-bar"><div class="symptom-fill" style="width:75%;background:var(--warning);"></div></div>
+              </div>
+            </div>
+            <div class="symptom-row">
+              <div class="symptom-icon" style="background:var(--primary-light);">💇</div>
+              <div class="symptom-info">
+                <div class="symptom-name">Hair Growth</div>
+                <div class="symptom-val">Mild impact · +5 pts</div>
+                <div class="symptom-bar"><div class="symptom-fill" style="width:25%;background:var(--primary);"></div></div>
+              </div>
+            </div>
+            <div class="symptom-row">
+              <div class="symptom-icon" style="background:var(--primary-light);">👨‍👩‍👧</div>
+              <div class="symptom-info">
+                <div class="symptom-name">Family History</div>
+                <div class="symptom-val">Medium impact · +15 pts</div>
+                <div class="symptom-bar"><div class="symptom-fill" style="width:75%;background:var(--primary-mid);"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Risk scale -->
+        <div class="card" style="margin-bottom:14px;">
+          <div class="section-label">Risk Scale</div>
+          <div style="position:relative; margin:4px 0 18px;">
+            <div style="height:10px;border-radius:100px;background:linear-gradient(90deg,var(--success),var(--warning),var(--danger));"></div>
+            <div style="position:absolute;top:-6px;left:57%;transform:translateX(-50%);">
+              <div style="width:2px;height:22px;background:var(--text);margin:0 auto;"></div>
+              <div style="background:var(--text);color:white;font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;margin-top:2px;white-space:nowrap;">57% ← You</div>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;margin-top:8px;">
+            <span style="font-size:11px;color:var(--success);font-weight:600;">Low<br>0–30%</span>
+            <span style="font-size:11px;color:var(--warning);font-weight:600;">Moderate<br>31–60%</span>
+            <span style="font-size:11px;color:var(--danger);font-weight:600;">High<br>61–100%</span>
+          </div>
+        </div>
+
+        <!-- Recommendations -->
+        <div class="reco-card" style="margin-bottom:14px;">
+          <h3>💡 Recommendations</h3>
+          <div class="reco-item">
+            <div class="reco-dot">1</div>
+            <span>Maintain a balanced diet rich in fiber and low-glycemic foods to help regulate insulin levels.</span>
+          </div>
+          <div class="reco-item">
+            <div class="reco-dot">2</div>
+            <span>Exercise regularly — at least 150 min/week of moderate aerobic activity.</span>
+          </div>
+          <div class="reco-item">
+            <div class="reco-dot">3</div>
+            <span>Monitor your menstrual cycle regularly and track any changes.</span>
+          </div>
+          <div class="reco-item">
+            <div class="reco-dot">4</div>
+            <span>Consider scheduling a consultation with a gynecologist or endocrinologist.</span>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px; margin-bottom:16px;">
+          <button class="btn btn-primary" style="flex:1;" onclick="goTo('screen-result-detail')">View Details</button>
+          <button class="btn btn-secondary" style="flex:1;">Share</button>
+        </div>
+        <button class="btn btn-outline" onclick="goTo('screen-dashboard')">Back to Dashboard</button>
+        <div class="spacer"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════
+       SCREEN 11: DETAILED RESULT
+  ══════════════════════════ -->
+  <div class="screen" id="screen-result-detail">
+    <div class="top-bar">
+      <button class="back-btn" onclick="goTo('screen-result-summary')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <h2>Detailed Breakdown</h2>
+    </div>
+    <div class="scroll-content" style="padding:16px;">
+      <div class="card" style="margin-bottom:14px;display:flex;align-items:center;gap:14px;">
+        <div style="text-align:center;">
+          <div style="font-size:32px;font-weight:800;color:var(--primary);">57</div>
+          <div style="font-size:11px;color:var(--text-muted);font-weight:600;">TOTAL SCORE</div>
+        </div>
+        <div style="flex:1;">
+          <div class="progress-bar" style="height:10px;margin-bottom:8px;">
+            <div class="progress-fill" style="width:57%;"></div>
+          </div>
+          <span class="badge badge-warning">⚠️ Moderate Risk</span>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:6px;">Max possible score: 100 pts</div>
+        </div>
+      </div>
+
+      <h3 style="font-size:15px; margin-bottom:12px;">Category Breakdown</h3>
+
+      <div class="detail-cat">
+        <div class="detail-cat-header">
+          <div>
+            <span style="font-size:16px;">🩸</span>
+            <span class="detail-cat-name" style="margin-left:8px;">Menstrual Cycle</span>
+          </div>
+          <span class="detail-cat-score">20 pts</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:100%;background:var(--danger);"></div></div>
+        <div class="detail-answer">Periods are irregular and often missed (cycles &gt;35 days)</div>
+      </div>
+
+      <div class="detail-cat">
+        <div class="detail-cat-header">
+          <div>
+            <span style="font-size:16px;">🫧</span>
+            <span class="detail-cat-name" style="margin-left:8px;">Acne Severity</span>
+          </div>
+          <span class="detail-cat-score">10 pts</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:67%;background:var(--warning);"></div></div>
+        <div class="detail-answer">Moderate acne, primarily on chin and jaw area</div>
+      </div>
+
+      <div class="detail-cat">
+        <div class="detail-cat-header">
+          <div>
+            <span style="font-size:16px;">⚖️</span>
+            <span class="detail-cat-name" style="margin-left:8px;">Weight Gain</span>
+          </div>
+          <span class="detail-cat-score">15 pts</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:100%;background:var(--warning);"></div></div>
+        <div class="detail-answer">Unexplained weight gain of more than 5kg in 6 months</div>
+      </div>
+
+      <div class="detail-cat">
+        <div class="detail-cat-header">
+          <div>
+            <span style="font-size:16px;">💇</span>
+            <span class="detail-cat-name" style="margin-left:8px;">Hair Growth Pattern</span>
+          </div>
+          <span class="detail-cat-score">5 pts</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:25%;background:var(--primary-mid);"></div></div>
+        <div class="detail-answer">Mild increased hair growth on face — occasional</div>
+      </div>
+
+      <div class="detail-cat">
+        <div class="detail-cat-header">
+          <div>
+            <span style="font-size:16px;">😴</span>
+            <span class="detail-cat-name" style="margin-left:8px;">Sleep Quality</span>
+          </div>
+          <span class="detail-cat-score">0 pts</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:0%;"></div></div>
+        <div class="detail-answer">Sleep quality is normal — no issues reported</div>
+      </div>
+
+      <div class="detail-cat">
+        <div class="detail-cat-header">
+          <div>
+            <span style="font-size:16px;">🥗</span>
+            <span class="detail-cat-name" style="margin-left:8px;">Lifestyle</span>
+          </div>
+          <span class="detail-cat-score">7 pts</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:47%;background:var(--warning);"></div></div>
+        <div class="detail-answer">Sedentary lifestyle, high-carb diet, low physical activity</div>
+      </div>
+
+      <div class="detail-cat">
+        <div class="detail-cat-header">
+          <div>
+            <span style="font-size:16px;">👨‍👩‍👧</span>
+            <span class="detail-cat-name" style="margin-left:8px;">Family History</span>
+          </div>
+          <span class="detail-cat-score">15 pts</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:100%;background:var(--primary);"></div></div>
+        <div class="detail-answer">Mother diagnosed with PCOS — strong genetic indicator</div>
+      </div>
+
+      <div style="background:var(--danger-light);border-radius:10px;padding:14px;margin:14px 0;font-size:13px;color:var(--danger);line-height:1.6;">
+        <strong>⚠️ Important Disclaimer:</strong> This screening tool is for informational purposes only. Always consult a qualified healthcare professional for proper diagnosis and treatment.
+      </div>
+
+      <button class="btn btn-primary" onclick="goTo('screen-dashboard')">Back to Dashboard</button>
+      <div class="spacer"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════
+       SCREEN 12: RESULT HISTORY
+  ══════════════════════════ -->
+  <div class="screen" id="screen-history">
+    <div class="top-bar">
+      <button class="back-btn" onclick="goTo('screen-dashboard')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <h2>Screening History</h2>
+    </div>
+    <div class="scroll-content" style="padding:16px;">
+      <!-- Summary strip -->
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:20px;">
+        <div class="card" style="text-align:center;padding:12px 8px;">
+          <div style="font-size:22px;font-weight:800;color:var(--primary);">5</div>
+          <div style="font-size:11px;color:var(--text-muted);">Total Screenings</div>
+        </div>
+        <div class="card" style="text-align:center;padding:12px 8px;">
+          <div style="font-size:22px;font-weight:800;color:var(--success);">↓15%</div>
+          <div style="font-size:11px;color:var(--text-muted);">Improvement</div>
+        </div>
+        <div class="card" style="text-align:center;padding:12px 8px;">
+          <div style="font-size:22px;font-weight:800;color:var(--warning);">57%</div>
+          <div style="font-size:11px;color:var(--text-muted);">Latest Score</div>
+        </div>
+      </div>
+
+      <h3 style="font-size:15px; margin-bottom:12px;">All Screenings</h3>
+
+      <div class="history-item" onclick="goTo('screen-result-summary')">
+        <div class="hist-icon" style="background:var(--warning-light);">⚠️</div>
+        <div class="hist-details">
+          <div class="hist-title">PCOS Screening</div>
+          <div class="hist-date2">May 13, 2026</div>
+          <span class="badge badge-warning">Moderate Risk</span>
+        </div>
+        <div style="text-align:right;">
+          <div class="hist-pct2" style="color:var(--warning);">57%</div>
+          <div class="trend trend-down">↓ 15%</div>
+        </div>
+      </div>
+
+      <div class="history-item" onclick="goTo('screen-result-summary')">
+        <div class="hist-icon" style="background:var(--danger-light);">🔴</div>
+        <div class="hist-details">
+          <div class="hist-title">PCOS Screening</div>
+          <div class="hist-date2">Apr 28, 2026</div>
+          <span class="badge badge-danger">High Risk</span>
+        </div>
+        <div style="text-align:right;">
+          <div class="hist-pct2" style="color:var(--danger);">72%</div>
+          <div class="trend trend-up">↑ 7%</div>
+        </div>
+      </div>
+
+      <div class="history-item" onclick="goTo('screen-result-summary')">
+        <div class="hist-icon" style="background:var(--warning-light);">⚠️</div>
+        <div class="hist-details">
+          <div class="hist-title">PCOS Screening</div>
+          <div class="hist-date2">Mar 15, 2026</div>
+          <span class="badge badge-warning">Moderate Risk</span>
+        </div>
+        <div style="text-align:right;">
+          <div class="hist-pct2" style="color:var(--warning);">65%</div>
+          <div class="trend trend-up">↑ 13%</div>
+        </div>
+      </div>
+
+      <div class="history-item" onclick="goTo('screen-result-summary')">
+        <div class="hist-icon" style="background:var(--warning-light);">⚠️</div>
+        <div class="hist-details">
+          <div class="hist-title">PCOS Screening</div>
+          <div class="hist-date2">Feb 2, 2026</div>
+          <span class="badge badge-warning">Moderate Risk</span>
+        </div>
+        <div style="text-align:right;">
+          <div class="hist-pct2" style="color:var(--warning);">52%</div>
+          <div class="trend trend-up">↑ 14%</div>
+        </div>
+      </div>
+
+      <div class="history-item" onclick="goTo('screen-result-summary')">
+        <div class="hist-icon" style="background:var(--success-light);">✅</div>
+        <div class="hist-details">
+          <div class="hist-title">PCOS Screening</div>
+          <div class="hist-date2">Jan 10, 2026</div>
+          <span class="badge badge-success">Low Risk</span>
+        </div>
+        <div style="text-align:right;">
+          <div class="hist-pct2" style="color:var(--success);">38%</div>
+          <div style="font-size:11px;color:var(--text-muted);">First scan</div>
+        </div>
+      </div>
+
+      <div class="spacer"></div>
+      <button class="btn btn-primary" onclick="goTo('screen-upload')">Start New Screening</button>
+      <div class="spacer"></div>
+    </div>
+
+    <!-- Bottom Nav -->
+    <nav class="bottom-nav">
+      <button class="nav-item" onclick="goTo('screen-dashboard')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Home
+      </button>
+      <button class="nav-item" onclick="goTo('screen-upload')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        New Scan
+      </button>
+      <button class="nav-item active" onclick="goTo('screen-history')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v10l4 4M22 12A10 10 0 1 1 2 12a10 10 0 0 1 20 0z"/></svg>
+        History
+      </button>
+      <button class="nav-item" onclick="goTo('screen-profile')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        Profile
+      </button>
+    </nav>
+  </div>
+
+  <!-- ══════════════════════════
+       SCREEN 13: PROFILE / SETTINGS
+  ══════════════════════════ -->
+  <div class="screen" id="screen-profile">
+    <div class="scroll-content">
+      <div class="profile-header">
+        <div class="profile-avatar-big">SJ</div>
+        <h2>Sarah Johnson</h2>
+        <p>sarah@example.com · Age 27</p>
+        <div style="margin-top:10px;">
+          <span class="badge" style="background:rgba(255,255,255,0.2);color:white;">5 Screenings Completed</span>
+        </div>
+      </div>
+
+      <div class="profile-content">
+        <div class="card" style="margin-bottom:14px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <div>
+              <h3 style="font-size:15px;">Health Summary</h3>
+              <p style="font-size:12px;margin-top:4px;">Last screening: 3 days ago</p>
+            </div>
+            <button class="btn btn-secondary" style="width:auto;padding:8px 14px;font-size:13px;" onclick="goTo('screen-result-summary')">View</button>
+          </div>
+          <div style="margin-top:12px;display:flex;gap:16px;">
+            <div style="text-align:center;">
+              <div style="font-size:20px;font-weight:800;color:var(--warning);">57%</div>
+              <div style="font-size:11px;color:var(--text-muted);">Latest Risk</div>
+            </div>
+            <div style="width:1px;background:var(--border);"></div>
+            <div style="text-align:center;">
+              <div style="font-size:20px;font-weight:800;color:var(--primary);">5</div>
+              <div style="font-size:11px;color:var(--text-muted);">Total Scans</div>
+            </div>
+            <div style="width:1px;background:var(--border);"></div>
+            <div style="text-align:center;">
+              <div style="font-size:20px;font-weight:800;color:var(--success);">↓15%</div>
+              <div style="font-size:11px;color:var(--text-muted);">Trend</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-label">Personal Information</div>
+          <div class="setting-row">
+            <div class="setting-icon" style="background:var(--primary-light);">👤</div>
+            <div class="setting-text">
+              <div class="setting-title">Full Name</div>
+              <div class="setting-sub">Sarah Johnson</div>
+            </div>
+            <span class="chevron">›</span>
+          </div>
+          <div class="setting-row">
+            <div class="setting-icon" style="background:var(--accent-light);">📅</div>
+            <div class="setting-text">
+              <div class="setting-title">Date of Birth</div>
+              <div class="setting-sub">June 15, 1998 · Age 27</div>
+            </div>
+            <span class="chevron">›</span>
+          </div>
+          <div class="setting-row">
+            <div class="setting-icon" style="background:var(--success-light);">📧</div>
+            <div class="setting-text">
+              <div class="setting-title">Email Address</div>
+              <div class="setting-sub">sarah@example.com</div>
+            </div>
+            <span class="chevron">›</span>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-label">Notifications</div>
+          <div class="setting-row">
+            <div class="setting-icon" style="background:var(--warning-light);">🔔</div>
+            <div class="setting-text">
+              <div class="setting-title">Screening Reminders</div>
+              <div class="setting-sub">Monthly reminder to re-screen</div>
+            </div>
+            <div class="toggle"></div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-icon" style="background:var(--primary-light);">📊</div>
+            <div class="setting-text">
+              <div class="setting-title">Health Tips</div>
+              <div class="setting-sub">Weekly PCOS awareness tips</div>
+            </div>
+            <div class="toggle off"></div>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-label">Security</div>
+          <div class="setting-row">
+            <div class="setting-icon" style="background:var(--danger-light);">🔑</div>
+            <div class="setting-text">
+              <div class="setting-title">Change Password</div>
+            </div>
+            <span class="chevron">›</span>
+          </div>
+          <div class="setting-row">
+            <div class="setting-icon" style="background:var(--primary-light);">🔒</div>
+            <div class="setting-text">
+              <div class="setting-title">Biometric Login</div>
+              <div class="setting-sub">Face ID / Fingerprint</div>
+            </div>
+            <div class="toggle"></div>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-label">Account</div>
+          <div class="setting-row">
+            <div class="setting-icon" style="background:var(--warning-light);">🗑</div>
+            <div class="setting-text">
+              <div class="setting-title">Delete Screening History</div>
+              <div class="setting-sub">This cannot be undone</div>
+            </div>
+            <span class="chevron">›</span>
+          </div>
+          <div class="setting-row" onclick="goTo('screen-welcome')">
+            <div class="setting-icon" style="background:var(--danger-light);">🚪</div>
+            <div class="setting-text">
+              <div class="setting-title" style="color:var(--danger);">Sign Out</div>
+            </div>
+            <span class="chevron">›</span>
+          </div>
+        </div>
+
+        <div style="text-align:center;padding:16px 0;color:var(--text-muted);font-size:11px;">
+          PCOS Screen v1.0.0 · For educational purposes only
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Nav -->
+    <nav class="bottom-nav">
+      <button class="nav-item" onclick="goTo('screen-dashboard')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Home
+      </button>
+      <button class="nav-item" onclick="goTo('screen-upload')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        New Scan
+      </button>
+      <button class="nav-item" onclick="goTo('screen-history')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v10l4 4M22 12A10 10 0 1 1 2 12a10 10 0 0 1 20 0z"/></svg>
+        History
+      </button>
+      <button class="nav-item active" onclick="goTo('screen-profile')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        Profile
+      </button>
+    </nav>
+  </div>
+
+</div><!-- end .phone -->
+
+<!-- ══════════════════════════
+     SCREEN MAP LEGEND (outside phone)
+══════════════════════════ -->
+<div style="position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:rgba(26,26,46,0.92);color:white;border-radius:14px;padding:12px 20px;font-size:12px;text-align:center;backdrop-filter:blur(10px);max-width:360px;width:90%;">
+  <div style="font-weight:700;margin-bottom:6px;color:#A78BFA;">🌸 PCOS Screen — Interactive Prototype</div>
+  <div style="color:rgba(255,255,255,0.6);line-height:1.6;">
+    All 13 screens are fully clickable. Navigate through the app flow or jump between screens using the buttons.
+  </div>
+</div>
+
+<script>
+  /* ── Navigation ── */
+  const statusColors = {
+    'screen-welcome': '#4C1D95',
+    'screen-login': '#7C3AED',
+    'screen-register': '#7C3AED',
+    'screen-forgot': '#7C3AED',
+    'screen-dashboard': '#7C3AED',
+    'screen-upload': '#FFFFFF',
+    'screen-q-intro': '#FFFFFF',
+    'screen-questionnaire': '#FFFFFF',
+    'screen-processing': '#F5F3FF',
+    'screen-result-summary': '#7C3AED',
+    'screen-result-detail': '#FFFFFF',
+    'screen-history': '#FFFFFF',
+    'screen-profile': '#7C3AED',
+  };
+
+  function goTo(screenId) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    const target = document.getElementById(screenId);
+    if (target) {
+      target.classList.add('active');
+      target.classList.remove('fade-in');
+      void target.offsetWidth;
+      target.classList.add('fade-in');
+      target.scrollTop = 0;
+    }
+    // Reset scroll in scroll-content children
+    const sc = target && target.querySelector('.scroll-content');
+    if (sc) sc.scrollTop = 0;
+  }
+
+  /* ── Forgot Password ── */
+  function showResetSent() {
+    document.getElementById('reset-sent').style.display = 'block';
+  }
+
+  /* ── Upload type selection ── */
+  function selectType(el) {
+    document.querySelectorAll('.upload-type-btn').forEach(b => b.classList.remove('selected'));
+    el.classList.add('selected');
+  }
+
+  /* ── Questionnaire Logic ── */
+  const questions = [
+    {
+      id: 1, type: 'yesno', category: '🩸 Menstrual Cycle',
+      text: 'Do you experience irregular or missed menstrual periods?',
+      options: ['Yes, frequently', 'Sometimes', 'Rarely', 'No, never']
+    },
+    {
+      id: 2, type: 'severity', category: '🫧 Acne & Skin',
+      text: 'How would you rate the severity of your acne?',
+    },
+    {
+      id: 3, type: 'yesno', category: '💇 Hair',
+      text: 'Have you noticed unusual hair growth on your face, chest, or back?',
+      options: ['Yes, significantly', 'Mild increase', 'Barely noticeable', 'No']
+    },
+    {
+      id: 4, type: 'yesno', category: '💇 Hair',
+      text: 'Have you experienced unusual hair thinning or loss on your scalp?',
+      options: ['Yes, significant loss', 'Moderate thinning', 'Slight thinning', 'No change']
+    },
+    {
+      id: 5, type: 'yesno', category: '⚖️ Weight',
+      text: 'Have you gained weight unexpectedly in the past 6 months?',
+      options: ['Yes, more than 5kg', 'Yes, 2–5kg', 'Slight gain (under 2kg)', 'No weight gain']
+    },
+    {
+      id: 6, type: 'severity', category: '😴 Sleep Quality',
+      text: 'How would you rate your overall sleep quality?',
+    },
+    {
+      id: 7, type: 'yesno', category: '🥗 Lifestyle',
+      text: 'How often do you engage in physical exercise?',
+      options: ['Daily or almost daily', '3–4 times per week', '1–2 times per week', 'Rarely or never']
+    },
+    {
+      id: 8, type: 'yesno', category: '🥗 Lifestyle',
+      text: 'How would you describe your typical diet?',
+      options: ['Balanced and nutritious', 'Mostly healthy', 'Mixed — sometimes junk', 'High-carb / fast food']
+    },
+    {
+      id: 9, type: 'yesno', category: '👨‍👩‍👧 Family History',
+      text: 'Has any close family member (mother, sister) been diagnosed with PCOS?',
+      options: ['Yes, mother', 'Yes, sister', 'Yes, both', 'No family history']
+    },
+    {
+      id: 10, type: 'yesno', category: '🩸 Menstrual Cycle',
+      text: 'Do you experience severe cramps or pain during menstruation?',
+      options: ['Yes, very severe', 'Moderate pain', 'Mild discomfort', 'No significant pain']
+    },
+    {
+      id: 11, type: 'yesno', category: '🫧 Skin',
+      text: 'Have you noticed dark patches of skin (acanthosis nigricans) on your neck, armpits, or groin?',
+      options: ['Yes, clearly visible', 'Possibly mild', 'Not sure', 'No']
+    },
+    {
+      id: 12, type: 'yesno', category: '😔 Mood',
+      text: 'Do you experience mood swings, anxiety, or depression that seem linked to your cycle?',
+      options: ['Yes, frequently', 'Sometimes', 'Rarely', 'No']
+    },
+  ];
+
+  let currentQ = 0;
+  let answers = {};
+
+  function startQuestionnaire() {
+    currentQ = 0;
+    renderQuestion();
+    goTo('screen-questionnaire');
+  }
+
+  function renderQuestion() {
+    const q = questions[currentQ];
+    document.getElementById('q-step-label').textContent = `Question ${q.id} of ${questions.length}`;
+    document.getElementById('q-question-text').textContent = q.text;
+    document.getElementById('q-progress').style.width = `${(q.id / questions.length) * 100}%`;
+
+    let html = '';
+    if (q.type === 'yesno') {
+      html = '<div class="q-options">';
+      q.options.forEach((opt, i) => {
+        const sel = answers[q.id] === i ? 'selected' : '';
+        html += `<div class="q-option ${sel}" onclick="selectAnswer(${q.id}, ${i}, this)">
+          <div class="q-radio"></div>
+          <span>${opt}</span>
+        </div>`;
+      });
+      html += '</div>';
+      html += `<p style="margin-top:16px;font-size:12px;color:var(--text-muted);">Category: <strong style="color:var(--primary);">${q.category}</strong></p>`;
+    } else {
+      html = `<p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">1 = None/Excellent · 5 = Severe/Very Poor</p>
+        <div class="severity-scale">`;
+      [1,2,3,4,5].forEach(n => {
+        const labels = ['None', 'Mild', 'Moderate', 'Severe', 'Very Severe'];
+        const sel = answers[q.id] === n ? 'selected' : '';
+        html += `<div class="scale-item ${sel}" onclick="selectScale(${q.id}, ${n}, this)">
+          <div class="num">${n}</div>
+          <div style="font-size:9px;">${labels[n-1]}</div>
+        </div>`;
+      });
+      html += `</div>`;
+      html += `<p style="margin-top:16px;font-size:12px;color:var(--text-muted);">Category: <strong style="color:var(--primary);">${q.category}</strong></p>`;
+    }
+
+    document.getElementById('q-body').innerHTML = html;
+  }
+
+  function selectAnswer(qId, idx, el) {
+    answers[qId] = idx;
+    el.closest('.q-options').querySelectorAll('.q-option').forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
+  }
+
+  function selectScale(qId, val, el) {
+    answers[qId] = val;
+    el.closest('.severity-scale').querySelectorAll('.scale-item').forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
+  }
+
+  function nextQuestion() {
+    if (currentQ < questions.length - 1) {
+      currentQ++;
+      renderQuestion();
+    } else {
+      goTo('screen-processing');
+      setTimeout(() => goTo('screen-result-summary'), 3000);
+    }
+  }
+
+  function prevQuestion() {
+    if (currentQ > 0) {
+      currentQ--;
+      renderQuestion();
+    } else {
+      goTo('screen-q-intro');
+    }
+  }
+</script>
+</body>
+</html>
